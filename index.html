@@ -236,6 +236,46 @@ body.pres-open{overflow:hidden}
 .pres-nav.next{right:10px}
 @media(max-width:640px){.pres-nav{width:44px; height:60px; font-size:24px; opacity:.75}}
 
+/* ---------- 再生ビュー（スライドだけの全画面再生） ---------- */
+body.pv-open{overflow:hidden}
+.playview{
+  position:fixed; inset:0; z-index:300; background:#1B1D20;
+  display:flex; align-items:center; justify-content:center;
+}
+.playview[hidden]{display:none}
+.pv-stage{width:min(100vw,177.78vh); padding:0 8px}
+.pv-stage .slide{border:none; border-radius:6px; box-shadow:0 18px 60px rgba(0,0,0,.5); animation:pvFade .35s ease}
+.pv-stage .replay{display:none}
+@keyframes pvFade{from{opacity:.2} to{opacity:1}}
+.pv-ui{transition:opacity .45s ease}
+.playview.ui-dim .pv-ui{opacity:0; pointer-events:none}
+.pv-btn{
+  appearance:none; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.08);
+  color:#fff; font:inherit; font-size:14px; font-weight:700;
+  min-height:48px; padding:11px 18px; border-radius:999px; cursor:pointer;
+  touch-action:manipulation; user-select:none; -webkit-user-select:none; white-space:nowrap;
+}
+.pv-btn:active{background:rgba(255,255,255,.2)}
+.pv-exit{position:absolute; top:12px; right:12px; z-index:6}
+.pv-bar{
+  position:absolute; left:0; right:0; bottom:0; z-index:6;
+  display:flex; align-items:center; gap:10px;
+  padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top, rgba(27,29,32,.92), rgba(27,29,32,.55) 70%, transparent);
+}
+.pv-prog{
+  flex:1; color:#fff; opacity:.85; font-size:13.5px; font-weight:700; letter-spacing:.03em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.pv-pos{
+  color:#fff; opacity:.8; font-size:13.5px; font-weight:700; letter-spacing:.06em;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+@media(max-width:640px){
+  .pv-prog{font-size:12.5px}
+  .pv-btn{min-height:48px; padding:11px 14px; font-size:13.5px}
+}
+
 /* ---------- スマホ小画面（〜400px）の可読性調整 ---------- */
 @media(max-width:400px){
   .doc{padding:44px 18px 64px}              /* 本文の実幅を少し広げ、上部の間延びを詰める */
@@ -292,6 +332,9 @@ body.pres-open{overflow:hidden}
       <button type="button" class="nr-btn nr-sub-btn" id="nrPause" disabled>⏸ 一時停止</button>
       <button type="button" class="nr-btn nr-sub-btn" id="nrStop" disabled>■ 停止</button>
     </div>
+    <div class="narrator-sub">
+      <button type="button" class="nr-btn nr-sub-btn" id="pvOpen">▶ 再生ビューで聞く（スライドだけ）</button>
+    </div>
     <div class="nr-speeds" role="group" aria-label="再生速度">
       <span class="nr-speed-lbl">速度</span>
       <button type="button" class="nr-speed-btn on" data-rate="1">1.0倍</button>
@@ -300,7 +343,7 @@ body.pres-open{overflow:hidden}
       <button type="button" class="nr-speed-btn" data-rate="2">2.0倍</button>
     </div>
   </div>
-  <p class="narrator-note">再生すると、声に合わせて画面がそのセクションへ自動でスクロールし、先頭スライドの表示も切り替わります。終わると次のセクションへ自動で進みます。</p>
+  <p class="narrator-note">再生すると、スライドだけの「再生ビュー」が開き、声に合わせてスライドが自動で切り替わります。ビューを閉じれば、このドキュメント表示のまま続きを聞けます（画面はそのセクションへ自動でスクロールします）。終わると次のセクションへ自動で進みます。</p>
 </section>
 
 <!-- 再生中だけ出る下部ミニバー -->
@@ -308,6 +351,7 @@ body.pres-open{overflow:hidden}
   <div class="mini-track"><div class="mini-bar" id="nrBarMini"></div></div>
   <div class="mini-inner">
     <span class="mini-status" id="nrMiniStatus"></span>
+    <button type="button" class="mini-btn rate" id="pvMiniOpen" aria-label="再生ビューを開く">ビュー</button>
     <button type="button" class="mini-btn rate" id="nrMiniRate" aria-label="再生速度を切り替える">1.0×</button>
     <button type="button" class="mini-btn" id="nrMiniPause">⏸ 一時停止</button>
     <button type="button" class="mini-btn stop" id="nrMiniStop">■ 停止</button>
@@ -1317,6 +1361,18 @@ body.pres-open{overflow:hidden}
 </div>
 
 <!-- ================= 発表モード（全画面デッキ） ================= -->
+<!-- 再生ビュー（スライドだけの全画面再生） -->
+<div class="playview" id="playview" hidden>
+  <div class="pv-stage" id="pvStage"></div>
+  <button type="button" class="pv-btn pv-exit pv-ui" id="pvExit">✕ 終了</button>
+  <div class="pv-bar pv-ui">
+    <span class="pv-prog" id="pvProg"></span>
+    <button type="button" class="pv-btn" id="pvPause">⏸ 一時停止</button>
+    <button type="button" class="pv-btn" id="pvRate" aria-label="再生速度を切り替える">1.0×</button>
+    <span class="pv-pos" id="pvPos"></span>
+  </div>
+</div>
+
 <div class="presenter" id="presenter" hidden>
   <div class="pres-stage" id="presStage"></div>
   <span class="pres-name" id="presName"></span>
@@ -1549,6 +1605,20 @@ audio.addEventListener("error", function(){
   }
 });
 
+/* 再生ビュー（別スクリプト）から使うための公開API */
+window.__hifumiNR = {
+  audio: audio,
+  total: total,
+  names: names,
+  getIdx: function(){ return idx; },
+  getState: function(){ return state; },
+  getRate: function(){ return rate; },
+  setRate: setRate,
+  togglePause: togglePause,
+  stop: resetAll,
+  play: function(){ if(state === "idle"){ state = "playing"; startSection(0); } }
+};
+
 applyRate();
 render();
 })();
@@ -1649,6 +1719,246 @@ document.addEventListener("fullscreenchange", function(){
     /* 全画面中にEsc等で全画面が解除されたら、発表モードも閉じる（案内文言どおりの挙動にする）。
        closePres内では open を先に false にするので、ここが再入しても二重処理にはならない */
     closePres();
+  }
+});
+})();
+</script>
+<script>
+/* ============================================================
+   再生ビュー（スライドだけの全画面再生）
+   音声ナレーションに合わせて、スライドだけを大きく表示する。
+   セクション内では、各スライドに対応する台本テキストの
+   文字量に比例して表示時間を割り当て、audio の再生位置
+   （currentTime / duration）から現在のスライドを決める。
+   再生位置ベースなので、再生速度を変えても同期は崩れない。
+   ============================================================ */
+(function(){
+"use strict";
+var NR = window.__hifumiNR;
+if(!NR) return;
+var view = document.getElementById("playview");
+var stage = document.getElementById("pvStage");
+var progEl = document.getElementById("pvProg");
+var posEl = document.getElementById("pvPos");
+var pauseBtn = document.getElementById("pvPause");
+var rateBtn = document.getElementById("pvRate");
+var exitBtn = document.getElementById("pvExit");
+var openBtn = document.getElementById("pvOpen");
+var miniOpenBtn = document.getElementById("pvMiniOpen");
+var playBtn = document.getElementById("nrPlay");
+var RATES = [1, 1.2, 1.5, 2];
+
+/* ---- セクションごとのスライドと表示ウェイトを事前計算する ----
+   拍（.beat）単位で台本の文字量を取り、台本のある拍を先頭とする
+   グループ内で、その台本の文字量を各スライドの自テキスト量に
+   比例して配分する（台本段落を持たない拍は直前の拍の続き）。 */
+function textLen(el){
+  return (el.textContent || "").replace(/\s+/g, "").length;
+}
+function slideOwnLen(slide){
+  var c = slide.cloneNode(true);
+  var r = c.querySelector(".replay");
+  if(r) r.remove();
+  return Math.max(12, textLen(c));
+}
+var blocks = Array.prototype.slice.call(document.querySelectorAll(".block"));
+var sections = blocks.map(function(block){
+  var beats = Array.prototype.slice.call(block.querySelectorAll(".beat"));
+  var items = beats.map(function(beat){
+    var scriptEl = beat.querySelector(".script");
+    return {
+      slide: beat.querySelector(".slide"),
+      scriptLen: scriptEl ? textLen(scriptEl) : 0,
+      own: 0,
+      weight: 0
+    };
+  });
+  items.forEach(function(it){ it.own = slideOwnLen(it.slide); });
+  var i = 0;
+  while(i < items.length){
+    var j = i + 1;
+    while(j < items.length && items[j].scriptLen === 0) j++;
+    var group = items.slice(i, j);
+    var totalChars = group[0].scriptLen;
+    if(group.length === 1 || totalChars === 0){
+      group.forEach(function(it){ it.weight = totalChars || it.own; });
+    } else {
+      var ownSum = group.reduce(function(s, it){ return s + it.own; }, 0) || 1;
+      group.forEach(function(it){ it.weight = totalChars * it.own / ownSum; });
+    }
+    i = j;
+  }
+  var sum = items.reduce(function(s, it){ return s + it.weight; }, 0) || 1;
+  var acc = 0;
+  var starts = items.map(function(it){
+    var st = acc / sum;
+    acc += it.weight;
+    return st;
+  });
+  return { items: items, starts: starts };
+});
+var sectionStartGlobal = [];
+var TOTAL_SLIDES = 0;
+sections.forEach(function(sec){
+  sectionStartGlobal.push(TOTAL_SLIDES);
+  TOTAL_SLIDES += sec.items.length;
+});
+
+/* ---- 状態 ---- */
+var open = false;
+var sawActive = false;   /* 開いてから一度でも再生状態を見たか（起動直後の競合で閉じないため） */
+var curSec = -1;
+var curGlobal = -1;
+var offset = 0;          /* 手動移動時の表示位置オフセット（再生位置の割合） */
+var timer = null;
+var uiTimer = null;
+
+function currentFrac(){
+  var a = NR.audio;
+  if(a.duration && isFinite(a.duration) && a.duration > 0){
+    return a.currentTime / a.duration;
+  }
+  return 0;
+}
+function slideIndexFor(secIdx, eff){
+  var starts = sections[secIdx].starts;
+  var k = 0;
+  for(var i = 0; i < starts.length; i++){
+    if(eff >= starts[i]) k = i;
+  }
+  return k;
+}
+function showSlide(g){
+  if(g === curGlobal) return;
+  curGlobal = g;
+  var sec = sections[curSec];
+  var k = g - sectionStartGlobal[curSec];
+  var src = sec.items[k].slide;
+  stage.innerHTML = "";
+  var clone = src.cloneNode(true);
+  clone.classList.remove("play");
+  stage.appendChild(clone);
+  posEl.textContent = (g + 1) + " / " + TOTAL_SLIDES;
+}
+function sync(){
+  if(!open) return;
+  var st = NR.getState();
+  if(st !== "idle"){
+    sawActive = true;
+  } else if(sawActive){
+    closeView();  /* 全セクション終了（または停止）したら通常表示へ自然に戻る */
+    return;
+  }
+  var sec = NR.getIdx();
+  if(sec < 0) return;
+  if(sec !== curSec){
+    curSec = sec;
+    offset = 0;
+    curGlobal = -1;
+  }
+  var eff = Math.max(0, Math.min(1, currentFrac() + offset));
+  showSlide(sectionStartGlobal[curSec] + slideIndexFor(curSec, eff));
+  progEl.textContent = "セクション " + (curSec + 1) + " / " + NR.total + "　" + NR.names[curSec];
+  pauseBtn.textContent = st === "paused" ? "▶ 再開" : "⏸ 一時停止";
+  rateBtn.textContent = NR.getRate().toFixed(1) + "×";
+}
+
+/* 手動で前後のスライドへ（音声は止めない。以降の自動送りは移動先から続く） */
+function manual(d){
+  if(curSec < 0) return;
+  var sec = sections[curSec];
+  var eff = Math.max(0, Math.min(1, currentFrac() + offset));
+  var k = slideIndexFor(curSec, eff);
+  var nk = Math.max(0, Math.min(sec.items.length - 1, k + d));
+  if(nk === k) return;
+  var end = (nk + 1 < sec.starts.length) ? sec.starts[nk + 1] : 1;
+  offset = (sec.starts[nk] + Math.min(0.002, (end - sec.starts[nk]) / 2)) - currentFrac();
+  showSlide(sectionStartGlobal[curSec] + nk);
+}
+
+/* ---- 操作UIの自動フェード ---- */
+function pokeUI(){
+  view.classList.remove("ui-dim");
+  if(uiTimer) clearTimeout(uiTimer);
+  uiTimer = setTimeout(function(){ view.classList.add("ui-dim"); }, 2800);
+}
+
+function openView(){
+  if(open){ pokeUI(); return; }
+  open = true;
+  sawActive = NR.getState() !== "idle";
+  curSec = -1;
+  curGlobal = -1;
+  offset = 0;
+  view.hidden = false;
+  document.body.classList.add("pv-open");
+  pokeUI();
+  sync();
+  timer = setInterval(sync, 200);
+  if(document.documentElement.requestFullscreen){
+    var p = document.documentElement.requestFullscreen();
+    if(p && p.catch) p.catch(function(){});
+  }
+}
+function closeView(){
+  if(!open) return;
+  open = false;
+  view.hidden = true;
+  document.body.classList.remove("pv-open");
+  view.classList.remove("ui-dim");
+  if(timer){ clearInterval(timer); timer = null; }
+  if(uiTimer){ clearTimeout(uiTimer); uiTimer = null; }
+  if(document.fullscreenElement && document.exitFullscreen){
+    var p = document.exitFullscreen();
+    if(p && p.catch) p.catch(function(){});
+  }
+}
+
+/* ---- 入口 ---- */
+/* 本体の再生ボタン：再生開始と連動して再生ビューも開く */
+playBtn.addEventListener("click", function(){ openView(); });
+/* 専用ボタン：未再生なら再生開始＋ビュー、再生中・停止中ならビューだけ開く */
+openBtn.addEventListener("click", function(){
+  if(NR.getState() === "idle") NR.play();
+  openView();
+});
+if(miniOpenBtn) miniOpenBtn.addEventListener("click", function(){ openView(); });
+
+/* ---- ビュー内の操作 ---- */
+exitBtn.addEventListener("click", function(e){ e.stopPropagation(); closeView(); });
+pauseBtn.addEventListener("click", function(e){
+  e.stopPropagation();
+  NR.togglePause();
+  pokeUI();
+  sync();
+});
+rateBtn.addEventListener("click", function(e){
+  e.stopPropagation();
+  var i = RATES.indexOf(NR.getRate());
+  NR.setRate(RATES[(i + 1) % RATES.length]);
+  pokeUI();
+  sync();
+});
+view.addEventListener("click", function(e){
+  if(e.target.closest && e.target.closest("button")) return;
+  var w = view.clientWidth || window.innerWidth;
+  if(e.clientX < w * 0.3){ manual(-1); }
+  else if(e.clientX > w * 0.7){ manual(1); }
+  else if(view.classList.contains("ui-dim")){ pokeUI(); return; }
+  pokeUI();
+});
+view.addEventListener("pointermove", function(){ pokeUI(); });
+document.addEventListener("keydown", function(e){
+  if(!open) return;
+  if(e.key === "Escape"){ closeView(); }
+  else if(e.key === " "){ e.preventDefault(); NR.togglePause(); pokeUI(); sync(); }
+  else if(e.key === "ArrowRight"){ e.preventDefault(); manual(1); pokeUI(); }
+  else if(e.key === "ArrowLeft"){ e.preventDefault(); manual(-1); pokeUI(); }
+});
+document.addEventListener("fullscreenchange", function(){
+  if(open && !document.fullscreenElement){
+    /* 全画面中にEsc等で全画面が解除されたら、再生ビューも閉じる */
+    closeView();
   }
 });
 })();
